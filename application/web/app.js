@@ -3,11 +3,26 @@
 
 const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet",
   "août", "septembre", "octobre", "novembre", "décembre"];
+
+// Titre et phrase d'accueil de chaque rubrique (bandeau vert en haut)
 const TITRES = {
-  prix: "Prix du mois prochain", commercant: "Espace commerçant",
-  villes: "Comparer les villes", alertes: "Alertes", signaler: "Signaler un prix",
+  prix: "Prix du mois prochain", commercant: "Espace commerçants",
+  villes: "Comparer les villes", alertes: "Alertes de hausse", signaler: "Signaler un prix",
   admin: "Surveillance du modèle",
 };
+const SURTITRES = {
+  prix: "Marchés de Djibouti", commercant: "Pour les boutiques", villes: "Six marchés du pays",
+  alertes: "À surveiller", signaler: "Votre aide compte", admin: "Espace technique",
+};
+const ACCROCHES = {
+  prix: "Choisissez votre ville et un produit : nous vous disons ce que le prix devrait faire le mois prochain, et s'il y a un risque de hausse.",
+  commercant: "Savoir quand faire son stock et combien on gagne sur chaque sac, avant d'aller chez le grossiste.",
+  villes: "Le même produit ne coûte pas le même prix partout. Voyez d'un coup d'oeil où il est le moins cher.",
+  alertes: "Les produits dont le prix risque de monter de plus de 5 % le mois prochain, ville par ville.",
+  signaler: "Vous avez acheté du riz, du sucre ou de l'huile aujourd'hui ? Partagez le prix en quelques secondes.",
+  admin: "Qualité des données, erreurs du modèle trimestre par trimestre et trace du dernier entraînement.",
+};
+
 let listes = null;
 
 function nombre(x) { return Number(x).toLocaleString("fr-FR", { maximumFractionDigits: 1 }); }
@@ -18,6 +33,11 @@ function nomMois(aaaamm) {
 function nomMoisCourt(aaaamm) { return MOIS[Number(aaaamm.split("-")[1]) - 1].slice(0, 3); }
 function echapper(t) {
   return String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function icone(code) { return ""; }  // icones retirees (choix d'albert)
+function codeDuNom(nom) {
+  const p = listes.produits.find(x => x.nom === nom);
+  return p ? p.code : "rice";
 }
 
 async function api(chemin, options) {
@@ -38,26 +58,50 @@ function remplir(select, valeurs, defaut) {
 
 // ---------- Ecran 1 : prevision ----------
 
+// Tuiles illustrees pour choisir le produit ; elles pilotent la liste cachee prix-produit
+function afficherTuilesProduits() {
+  const choix = document.getElementById("prix-produit").value;
+  document.getElementById("choix-produits").innerHTML = listes.produits.map(p => `
+    <button type="button" class="produit" role="radio" data-code="${p.code}" aria-checked="${p.code === choix}">
+      ${icone(p.code)}<span>${echapper(p.nom)}</span></button>`).join("");
+}
+
+function choisirProduit(evenement) {
+  const tuile = evenement.target.closest(".produit");
+  if (!tuile) return;
+  const liste = document.getElementById("prix-produit");
+  liste.value = tuile.dataset.code;
+  liste.dispatchEvent(new Event("change"));
+}
+
 function graphique(historique, unite) {
-  if (!historique.length) return '<p class="note">Pas d\'historique.</p>';
-  const L = 320, H = 150, marge = 30;
+  if (!historique.length) return '<p class="note">Pas d\'historique pour ce produit dans cette ville.</p>';
+  const L = 520, H = 230, gauche = 44, droite = 14, haut = 16, bas = 30;
   const prix = historique.map(h => h.prix);
   let min = Math.min(...prix), max = Math.max(...prix);
   if (max - min < 10) { min -= 5; max += 5; }
-  const x = i => marge + i * (L - marge - 10) / Math.max(historique.length - 1, 1);
-  const y = p => 15 + (max - p) * (H - 45) / (max - min);
-  const points = historique.map((h, i) => `${x(i).toFixed(1)},${y(h.prix).toFixed(1)}`).join(" ");
+  const ecart = max - min; min -= ecart * 0.1; max += ecart * 0.1;
+  const x = i => gauche + i * (L - gauche - droite) / Math.max(historique.length - 1, 1);
+  const y = p => haut + (max - p) * (H - haut - bas) / (max - min);
+  const points = historique.map((h, i) => `${x(i).toFixed(1)},${y(h.prix).toFixed(1)}`);
+  const aire = `M${points[0]} L${points.join(" L")} L${x(historique.length - 1).toFixed(1)},${H - bas} L${gauche},${H - bas} Z`;
+  const reperes = [0, 1, 2, 3].map(k => min + (max - min) * k / 3).map(v =>
+    `<line x1="${gauche}" y1="${y(v)}" x2="${L - droite}" y2="${y(v)}" stroke="#ece2cf"/>
+     <text x="${gauche - 8}" y="${y(v) + 4}" font-size="11" fill="#8a958d" text-anchor="end">${Math.round(v)}</text>`).join("");
   const etiquettes = historique.map((h, i) => (i % 2 === 0 || i === historique.length - 1)
-    ? `<text x="${x(i)}" y="${H - 5}" font-size="10" fill="#55646f" text-anchor="middle">${nomMoisCourt(h.mois)}</text>` : "").join("");
+    ? `<text x="${x(i)}" y="${H - 8}" font-size="11" fill="#5b685f" text-anchor="middle">${nomMoisCourt(h.mois)}</text>` : "").join("");
   const dernier = historique[historique.length - 1];
+  const xd = x(historique.length - 1), yd = y(dernier.prix);
   const description = `Prix des 12 derniers mois, de ${nombre(prix[0])} à ${nombre(dernier.prix)} FDJ par ${unite}`;
   return `<svg role="img" aria-label="${echapper(description)}" viewBox="0 0 ${L} ${H}" width="100%">
-    <text x="0" y="${y(max) + 4}" font-size="10" fill="#55646f">${nombre(max)}</text>
-    <text x="0" y="${y(min) + 4}" font-size="10" fill="#55646f">${nombre(min)}</text>
-    <line x1="${marge}" y1="${y(max)}" x2="${L - 10}" y2="${y(max)}" stroke="#e3e8ec"/>
-    <line x1="${marge}" y1="${y(min)}" x2="${L - 10}" y2="${y(min)}" stroke="#e3e8ec"/>
-    <polyline points="${points}" fill="none" stroke="#17754a" stroke-width="2.5"/>
-    <circle cx="${x(historique.length - 1)}" cy="${y(dernier.prix)}" r="4" fill="#17754a"/>
+    <defs><linearGradient id="degrade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#17754a" stop-opacity=".22"/><stop offset="1" stop-color="#17754a" stop-opacity="0"/></linearGradient></defs>
+    ${reperes}
+    <path d="${aire}" fill="url(#degrade)"/>
+    <polyline points="${points.join(" ")}" fill="none" stroke="#17754a" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${xd}" cy="${yd}" r="5.5" fill="#fff" stroke="#0e4a31" stroke-width="3"/>
+    <rect x="${xd - 74}" y="${Math.max(yd - 34, 2)}" width="66" height="22" rx="6" fill="#0e4a31"/>
+    <text x="${xd - 41}" y="${Math.max(yd - 34, 2) + 15}" font-size="12" font-weight="600" fill="#fff" text-anchor="middle">${nombre(dernier.prix)} FDJ</text>
     ${etiquettes}</svg>`;
 }
 
@@ -65,25 +109,35 @@ async function afficherPrix() {
   const ville = document.getElementById("prix-ville").value;
   const produit = document.getElementById("prix-produit").value;
   const carte = document.getElementById("prix-carte");
+  afficherTuilesProduits();
   try {
     const d = await api(`/prevision?marche=${encodeURIComponent(ville)}&produit=${produit}`);
     const unite = listes.produits.find(p => p.code === produit).unite;
+    const tete = `<div class="resultat-tete">${icone(produit)}
+      <div><strong>${echapper(d.nom_produit)} à ${echapper(ville)}</strong>
+      <span class="petit-gris">Prix au ${echapper(unite)}, en francs Djibouti</span></div></div>`;
     if (d.prevision_rf === null) {
-      carte.innerHTML = `<div class="carte-titre">${echapper(d.nom_produit)} à ${echapper(ville)}</div>
-        <p class="intro">${echapper(d.message)}</p>`;
+      carte.innerHTML = `${tete}<p class="intro">${echapper(d.message)}</p>`;
     } else {
       const eleve = d.proba_hausse >= 50;
       const variation = (d.prevision_rf / d.prix_actuel - 1) * 100;
-      const tendance = Math.abs(variation) < 1 ? ["Stable", "vert"] : variation > 0 ? ["En hausse", "orange"] : ["En baisse", "vert"];
-      carte.innerHTML = `
-        <div class="ligne"><span class="petit-gris">Prix actuel (${nomMois(d.dernier_mois)})</span><strong>${nombre(d.prix_actuel)} FDJ / ${unite}</strong></div>
-        <div class="ligne"><span class="petit-gris">Prévu pour ${nomMois(d.mois_prevu)}</span><span class="pastille ${tendance[1]}">${tendance[0]}</span></div>
-        <div class="grand-prix">${nombre(d.prevision_rf)} FDJ</div>
-        <div class="petit-gris">Si rien ne change : ${nombre(d.prevision_naif)} FDJ</div>
+      const tendance = Math.abs(variation) < 1 ? ["Stable", "vert"] : variation > 0
+        ? [`En hausse de ${nombre(variation)} %`, "orange"] : [`En baisse de ${nombre(-variation)} %`, "vert"];
+      carte.innerHTML = `${tete}
+        <div class="comparaison">
+          <div class="bloc-prix"><div class="nom">Dernier relevé, ${nomMois(d.dernier_mois)}</div>
+            <div class="valeur">${nombre(d.prix_actuel)} <small>FDJ</small></div></div>
+          <span class="fleche" aria-hidden="true">&rarr;</span>
+          <div class="bloc-prix prevu"><div class="nom">Prévu pour ${nomMois(d.mois_prevu)}</div>
+            <div class="valeur">${nombre(d.prevision_rf)} <small>FDJ</small></div></div>
+        </div>
+        <div class="resultat-pied"><span class="pastille ${tendance[1]}">${tendance[0]}</span>
+          <span class="petit-gris">Si rien ne change : ${nombre(d.prevision_naif)} FDJ</span></div>
         ${d.en_chaine ? `<div class="note-chaine">Prévision en chaîne : pas de relevé depuis ${nomMois(d.dernier_mois)}, le modèle a estimé ${d.mois_estimes} mois de suite. Moins fiable.</div>` : ""}
-        <div class="boite-risque ${eleve ? "eleve" : "faible"}">
-          Risque de hausse de plus de 5 % : <strong>${d.proba_hausse} %</strong><br>
-          ${eleve ? "Alerte : à surveiller." : "Pas d'alerte ce mois-ci."}
+        <div class="jauge ${eleve ? "eleve" : ""}">
+          <div class="jauge-haut"><span>Risque de hausse de plus de 5 %</span><strong>${d.proba_hausse} %</strong></div>
+          <div class="jauge-fond"><div class="jauge-niveau" style="width:${Math.min(d.proba_hausse, 100)}%"></div><span class="jauge-seuil" title="seuil d'alerte 50 %"></span></div>
+          <div class="jauge-bas">${eleve ? "Alerte : le prix pourrait monter. À surveiller de près." : "Pas d'alerte ce mois-ci : le prix devrait rester calme."}</div>
         </div>`;
     }
     document.getElementById("prix-graphique").innerHTML = graphique(d.historique, unite);
@@ -100,15 +154,16 @@ async function afficherConseils() {
   const lignes = await Promise.all(listes.produits.map(async p => {
     try {
       const d = await api(`/prevision?marche=${encodeURIComponent(ville)}&produit=${p.code}`);
-      if (d.prevision_rf === null) return [p.nom, "Pas de relevé récent", "gris"];
-      if (d.en_chaine) return [p.nom, `Estimé, relevé de ${nomMois(d.dernier_mois)} (${d.proba_hausse} %)`, "gris"];
+      if (d.prevision_rf === null) return [p, "Pas de relevé récent", "gris"];
+      if (d.en_chaine) return [p, `Estimé, relevé de ${nomMois(d.dernier_mois)} (${d.proba_hausse} %)`, "gris"];
       return d.proba_hausse >= 50
-        ? [p.nom, `Acheter avant la hausse (${d.proba_hausse} %)`, "orange"]
-        : [p.nom, `Pas d'urgence (${d.proba_hausse} %)`, "vert"];
-    } catch (e) { return [p.nom, "Indisponible", "gris"]; }
+        ? [p, `Acheter avant la hausse (${d.proba_hausse} %)`, "orange"]
+        : [p, `Pas d'urgence (${d.proba_hausse} %)`, "vert"];
+    } catch (e) { return [p, "Indisponible", "gris"]; }
   }));
-  zone.innerHTML = lignes.map(([nom, texte, couleur]) =>
-    `<div class="ligne"><span>${echapper(nom)}</span><span class="pastille ${couleur}">${echapper(texte)}</span></div>`).join("");
+  zone.innerHTML = lignes.map(([p, texte, couleur]) =>
+    `<div class="conseil">${icone(p.code)}<span class="nom">${echapper(p.nom)}</span>
+      <span class="pastille ${couleur}">${echapper(texte)}</span></div>`).join("");
 }
 
 async function calculerMarge() {
@@ -118,14 +173,14 @@ async function calculerMarge() {
   const zone = document.getElementById("marge-resultat");
   try {
     const d = await api(`/marge?prix_achat_sac=${achat}&poids_sac_kg=${poids}&prix_vente_kg=${vente}`);
-    const couleur = d.marge_kg < 0 ? "#9b2c12" : "#0f5434";
+    const classe = d.marge_kg < 0 ? "valeur negatif" : "valeur";
     zone.innerHTML = `
       <div><div class="nom">Achat au kg</div><div class="valeur">${nombre(d.achat_kg)}</div></div>
-      <div><div class="nom">Marge au kg</div><div class="valeur" style="color:${couleur}">${nombre(d.marge_kg)} FDJ</div></div>
-      <div><div class="nom">Marge sur l'achat</div><div class="valeur" style="color:${couleur}">${nombre(d.taux_sur_achat)} %</div></div>
-      <div style="grid-column: 1 / -1" class="nom">Sur un sac : ${nombre(d.marge_par_sac)} FDJ de marge, soit ${nombre(d.marge_pourcent)} % du prix de vente</div>`;
+      <div><div class="nom">Marge au kg</div><div class="${classe}">${nombre(d.marge_kg)}</div></div>
+      <div><div class="nom">Marge sur l'achat</div><div class="${classe}">${nombre(d.taux_sur_achat)} %</div></div>
+      <div class="phrase">Sur un sac, vous gagnez ${nombre(d.marge_par_sac)} FDJ, soit ${nombre(d.marge_pourcent)} % du prix de vente.</div>`;
   } catch (e) {
-    zone.innerHTML = `<div style="grid-column: 1 / -1" class="nom">Entrez des nombres plus grands que 0.</div>`;
+    zone.innerHTML = `<div class="phrase">Entrez des nombres plus grands que 0.</div>`;
   }
 }
 
@@ -136,14 +191,22 @@ async function afficherVilles() {
   const carte = document.getElementById("villes-carte");
   try {
     const d = await api(`/comparer?produit=${produit}`);
-    const max = Math.max(...d.marches.map(m => m.prix));
-    const barres = d.marches.map(m => `
-      <div class="barre-ligne"${m.marche === "Djibouti" ? ' style="font-weight:700"' : ""}>
-        <span class="barre-nom">${echapper(m.marche)}</span>
-        <div class="barre-fond"><div class="barre${m.marche === "Djibouti" ? " moi" : ""}" style="width:${(m.prix / max * 100).toFixed(0)}%"></div></div>
+    const prix = d.marches.map(m => m.prix);
+    const max = Math.max(...prix), min = Math.min(...prix);
+    const tries = [...d.marches].sort((a, b) => a.prix - b.prix);
+    const premier = tries[0].marche;
+    // Largeur : 35 % pour le moins cher, 100 % pour le plus cher (les ecarts se voient mieux)
+    const largeur = p => max === min ? 100 : 35 + 65 * (p - min) / (max - min);
+    const barres = tries.map(m => {
+      const classe = m.prix === min ? " moins-cher" : m.prix === max ? " plus-cher" : "";
+      return `<div class="barre-ligne">
+        <span>${echapper(m.marche)}${m.marche === premier && max > min ? '<span class="moins">le moins cher</span>' : ""}</span>
+        <div class="barre-fond"><div class="barre${classe}" style="width:${largeur(m.prix).toFixed(0)}%"></div></div>
         <span class="barre-prix">${nombre(m.prix)} FDJ</span>
-      </div>`).join("");
-    carte.innerHTML = `<div class="carte-titre">${echapper(d.nom_produit)} : prix en ${nomMois(d.mois)}</div>${barres}
+      </div>`;
+    }).join("");
+    carte.innerHTML = `<p class="intro">${echapper(d.nom_produit)}, relevés de ${nomMois(d.mois)}. Écart entre la ville la moins chère et la plus chère : <strong>${nombre(max - min)} FDJ</strong>.</p>
+      <div class="barres">${barres}</div>
       <p class="note">Moyenne nationale : ${nombre(d.moyenne_nationale)} FDJ.</p>`;
   } catch (e) {
     carte.innerHTML = `<div class="message-erreur">${echapper(e.message)}</div>`;
@@ -156,15 +219,17 @@ async function afficherAlertes() {
   const zone = document.getElementById("alertes-liste");
   try {
     const d = await api("/alertes");
-    const cartes = d.alertes.length ? d.alertes.map(a => `
-      <div class="alerte-carte">
-        <div><div style="font-size:15px;font-weight:600">${echapper(a.produit)} à ${echapper(a.marche)}</div>
-        <div class="petit-gris">Risque de hausse de plus de 5 %</div></div>
-        <span class="pastille rouge">${a.proba_hausse} %</span>
-      </div>`).join("") : '<div class="message-ok">Aucune alerte ce mois-ci.</div>';
-    zone.innerHTML = `<p class="intro">Prévisions pour ${nomMois(d.mois_prevu)} : ${d.nb_alertes} alerte(s) sur ${d.nb_previsions}.</p>
-      <div class="ecran" style="gap:8px">${cartes}</div>
-      <p class="note">Attention : environ 1 alerte sur 4 se confirme. Une alerte invite à surveiller, elle n'annonce pas une hausse certaine.</p>`;
+    const cartes = d.alertes.length ? `<div class="liste-alertes">${d.alertes.map(a => `
+      <div class="alerte-carte">${icone(codeDuNom(a.produit))}
+        <div class="corps"><strong>${echapper(a.produit)}</strong><span class="petit-gris">${echapper(a.marche)}</span></div>
+        <div class="alerte-proba">${a.proba_hausse} %</div>
+      </div>`).join("")}</div>` : '<div class="message-ok">Aucune alerte ce mois-ci. Les prix devraient rester calmes.</div>';
+    zone.innerHTML = `<div class="carte">
+        <div class="alertes-tete"><h2 class="carte-titre">Prévisions pour ${nomMois(d.mois_prevu)}</h2>
+          <span class="pastille ${d.nb_alertes ? "orange" : "vert"}">${d.nb_alertes} alerte(s) sur ${d.nb_previsions} prévisions</span></div>
+        <p class="note">Le pourcentage est le risque que le prix monte de plus de 5 %. Environ une alerte sur quatre se confirme : une alerte invite à surveiller, elle n'annonce pas une hausse certaine.</p>
+      </div>
+      <div style="margin-top:20px">${cartes}</div>`;
   } catch (e) {
     zone.innerHTML = `<div class="message-erreur">${echapper(e.message)}</div>`;
   }
@@ -286,13 +351,26 @@ function montrer() {
   const nom = (location.hash || "#prix").slice(1);
   const ecran = AFFICHAGES[nom] ? nom : "prix";
   document.querySelectorAll(".ecran").forEach(s => { s.hidden = s.id !== "ecran-" + ecran; });
-  document.querySelectorAll(".menu a").forEach(a => {
+  document.querySelectorAll(".nav a").forEach(a => {
     a.classList.toggle("actif", a.dataset.ecran === ecran);
     if (a.dataset.ecran === ecran) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
   document.getElementById("titre").textContent = TITRES[ecran];
-  document.querySelector(".entete").classList.toggle("admin", ecran === "admin");
+  document.getElementById("surtitre").textContent = SURTITRES[ecran];
+  document.getElementById("accroche").textContent = ACCROCHES[ecran];
+  const bandeau = document.getElementById("bandeau");
+  bandeau.classList.toggle("admin", ecran === "admin");
+  bandeau.classList.toggle("compact", ecran !== "prix");
   AFFICHAGES[ecran]();
+}
+
+async function compterAlertes() {
+  try {
+    const d = await api("/alertes");
+    const pastille = document.getElementById("nb-alertes");
+    pastille.textContent = d.nb_alertes;
+    pastille.hidden = d.nb_alertes === 0;
+  } catch (e) { /* le compteur reste cache */ }
 }
 
 async function demarrer() {
@@ -306,13 +384,15 @@ async function demarrer() {
 
   document.getElementById("prix-ville").addEventListener("change", afficherPrix);
   document.getElementById("prix-produit").addEventListener("change", afficherPrix);
+  document.getElementById("choix-produits").addEventListener("click", choisirProduit);
   document.getElementById("com-ville").addEventListener("change", afficherConseils);
   for (const id of ["marge-achat", "marge-poids", "marge-vente"])
     document.getElementById(id).addEventListener("input", calculerMarge);
   document.getElementById("villes-produit").addEventListener("change", afficherVilles);
   document.getElementById("form-signaler").addEventListener("submit", envoyerSignalement);
-  window.addEventListener("hashchange", montrer);
+  window.addEventListener("hashchange", () => { montrer(); window.scrollTo(0, 0); });
   montrer();
+  compterAlertes();
 }
 
 demarrer().catch(e => {

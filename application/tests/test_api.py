@@ -32,9 +32,11 @@ def test_produit_inconnu():
     assert client.get("/prevision", params={"produit": "chocolat"}).status_code == 404
 
 
-def test_huile_sans_prevision():
-    r = client.get("/prevision", params={"produit": "huile"}).json()
-    assert r["prevision_rf"] is None
+def test_huile_prevue_au_litre():
+    # Aout-septembre 2026 releves au bidon de 5 L, divises par 5 au nettoyage
+    r = client.get("/prevision", params={"marche": "Tadjourah", "produit": "huile"}).json()
+    assert r["dernier_mois"] == "2026-09"
+    assert 250 <= r["prevision_rf"] <= 400
 
 
 def test_pates_prevision_en_chaine():
@@ -66,7 +68,7 @@ def test_comparer_six_marches():
 
 def test_alertes():
     r = client.get("/alertes").json()
-    assert r["nb_previsions"] == 23  # 18 avec releve en sept. 2026 + 5 pates en chaine
+    assert r["nb_previsions"] == 29  # 24 avec releve en sept. 2026 (huile comprise) + 5 pates en chaine
     assert all(a["proba_hausse"] >= 50 for a in r["alertes"])
 
 
@@ -82,7 +84,7 @@ def test_signaler_prix_anormal_refuse():
 
 def test_surveillance():
     r = client.get("/surveillance").json()
-    assert r["test"]["naif"]["mae"] == 6.53
+    assert r["test"]["naif"]["mae"] == 6.58
     assert len(r["par_trimestre"]) == 15
 
 

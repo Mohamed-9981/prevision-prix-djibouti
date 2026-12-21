@@ -12,7 +12,7 @@ def propre():
 
 def test_nombre_de_lignes(propre):
     # Meme chiffre que le notebook
-    assert len(propre) == 5139
+    assert len(propre) == 5151
 
 
 def test_controles_passent(propre):
@@ -27,9 +27,11 @@ def test_pates_divisees_par_deux(propre):
     assert 0.5 < avant / apres < 1.5
 
 
-def test_huile_aout_septembre_2026_retiree(propre):
+def test_huile_aout_septembre_2026_au_litre(propre):
+    # Releves au bidon de 5 L divises par 5 : on retrouve un prix au litre normal
     huile = propre[(propre["produit"] == "oil") & (propre["price_date"] >= "2026-08-01")]
-    assert len(huile) == 0
+    assert len(huile) == 12
+    assert huile["prix"].between(250, 400).all()
 
 
 def test_controle_refuse_prix_negatif(propre):
@@ -43,7 +45,7 @@ def test_decoupage_2008_2022_et_2023_2026(propre):
     tab = variables.construire_tableau(propre)
     train, test = variables.decouper(variables.lignes_apprentissage(tab))
     assert len(train) == 3856
-    assert len(test) == 1083
+    assert len(test) == 1095
     assert train["mois_cible"].max() < pd.Timestamp("2023-01-01")
     assert test["mois_cible"].min() >= pd.Timestamp("2023-01-01")
 

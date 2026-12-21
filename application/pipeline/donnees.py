@@ -19,7 +19,8 @@ def nettoyer(brut):
     2. passer en format long (une ligne = marche, mois, produit, prix) ;
     3. supprimer les cases vides ;
     4. pates : diviser par 2 avant mai 2025 (paquet 1 kg -> 500 g) ;
-    5. huile : retirer aout et septembre 2026 (changement d'unite).
+    5. huile : aout et septembre 2026 releves au bidon de 5 litres -> diviser par 5
+       (prix au litre ; ex. 1500 FDJ le bidon = 300 FDJ le litre).
     """
     p6 = brut[brut["mkt_name"].isin(config.MARCHES)]
     p6 = p6[(p6["price_date"] >= config.DATE_DEBUT) & (p6["price_date"] <= config.DATE_FIN)]
@@ -33,7 +34,7 @@ def nettoyer(brut):
     propre.loc[masque_pates, "prix"] = propre.loc[masque_pates, "prix"] / 2
 
     masque_huile = (propre["produit"] == "oil") & (propre["price_date"] >= "2026-08-01")
-    propre = propre[~masque_huile].copy()
+    propre.loc[masque_huile, "prix"] = propre.loc[masque_huile, "prix"] / 5
 
     return propre.reset_index(drop=True)
 

@@ -9,8 +9,8 @@ from .variables import calculer_variables, matrice
 
 def prevoir_dernier_mois(tab, foret, clf, colonnes):
     """Prevoit le mois suivant pour chaque serie qui a un prix au dernier mois
-    (comme dans le notebook). L'huile n'a pas de prix fiable en aout et
-    septembre 2026 : elle n'a donc pas de prevision."""
+    (comme dans le notebook). L'huile d'aout et septembre 2026, relevee au
+    bidon de 5 L, est ramenee au litre au nettoyage : elle est donc prevue."""
     lignes = []
     fin = tab[(tab["date"] == config.DATE_FIN) & tab["prix"].notna()]
     for (marche, prod), dernier in fin.groupby(["mkt_name", "produit"]):

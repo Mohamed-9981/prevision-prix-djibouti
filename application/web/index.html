@@ -3,56 +3,142 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Prix Djibouti</title>
+<meta name="theme-color" content="#0e4a31">
+<title>Prix Djibouti - les prix du marché, le mois prochain</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-<header class="entete">
-  <div class="entete-haut">
-    <span class="marque">Prix Djibouti</span>
-    <a href="#admin" class="lien-admin">Admin</a>
+
+<!-- Barre du haut : marque + navigation (plus de menu en bas) -->
+<header class="entete-site">
+  <div class="barre-dedans">
+    <a href="#prix" class="marque" aria-label="Prix Djibouti, accueil">
+      <span class="marque-texte"><strong>Prix Djibouti</strong><span>Les prix du marché, un mois à l'avance</span></span>
+    </a>
+    <nav class="nav" aria-label="Rubriques">
+      <a href="#prix" data-ecran="prix">Prix<span class="long"> du mois</span></a>
+      <a href="#commercant" data-ecran="commercant">Commerçants</a>
+      <a href="#villes" data-ecran="villes"><span class="long">Comparer les villes</span><span class="court">Villes</span></a>
+      <a href="#alertes" data-ecran="alertes">Alertes <span class="compteur" id="nb-alertes" hidden></span></a>
+      <a href="#signaler" data-ecran="signaler" class="nav-action">Signaler<span class="long"> un prix</span></a>
+    </nav>
   </div>
-  <h1 id="titre">Prix du mois prochain</h1>
 </header>
+
+<!-- Bandeau : titre de la rubrique et phrase d'accueil -->
+<section class="bandeau" id="bandeau">
+  <div class="bandeau-dedans">
+    <div class="bandeau-texte">
+      <p class="surtitre" id="surtitre">Marchés de Djibouti</p>
+      <h1 id="titre">Prix du mois prochain</h1>
+      <p class="accroche" id="accroche"></p>
+    </div>
+    <svg class="etal" viewBox="0 0 360 220" aria-hidden="true">
+      <!-- Etal de marche dessine : auvent, table, sacs et produits -->
+      <path d="M20 58 L340 58 L326 22 L34 22 Z" fill="#f3e7cf"/>
+      <g fill="#c9832b">
+        <path d="M34 22 L74 22 L66 58 L20 58 Z"/><path d="M114 22 L154 22 L150 58 L104 58 Z"/>
+        <path d="M194 22 L234 22 L240 58 L196 58 Z"/><path d="M274 22 L314 22 L328 58 L284 58 Z"/>
+      </g>
+      <path d="M20 58 q16 14 32 0 q16 14 32 0 q16 14 32 0 q16 14 32 0 q16 14 32 0 q16 14 32 0 q16 14 32 0 q16 14 32 0 q16 14 32 0 q16 14 32 0 z" fill="#f3e7cf"/>
+      <rect x="36" y="62" width="6" height="150" fill="#08311f" opacity=".55"/>
+      <rect x="318" y="62" width="6" height="150" fill="#08311f" opacity=".55"/>
+      <rect x="22" y="168" width="316" height="12" rx="3" fill="#e2cfa8"/>
+      <rect x="30" y="180" width="300" height="32" fill="#08311f" opacity=".35"/>
+      <!-- sac de riz -->
+      <path d="M56 168 C50 140 54 118 64 104 L104 104 C114 118 118 140 112 168 Z" fill="#efe2c4"/>
+      <ellipse cx="84" cy="106" rx="22" ry="7" fill="#fbf6ea"/>
+      <rect x="70" y="132" width="28" height="18" rx="3" fill="#17754a"/>
+      <!-- sac de farine -->
+      <path d="M118 168 C114 146 116 128 124 116 L158 116 C166 128 168 146 164 168 Z" fill="#fbf6ea"/>
+      <ellipse cx="141" cy="118" rx="18" ry="6" fill="#ffffff"/>
+      <rect x="130" y="138" width="22" height="14" rx="3" fill="#c9832b"/>
+      <!-- sucre en morceaux -->
+      <g fill="#ffffff" stroke="#e2cfa8" stroke-width="1.5">
+        <rect x="176" y="146" width="20" height="20" rx="2"/><rect x="198" y="146" width="20" height="20" rx="2"/>
+        <rect x="187" y="126" width="20" height="20" rx="2"/>
+      </g>
+      <!-- bouteille d'huile -->
+      <path d="M240 168 L240 124 C240 116 246 112 248 104 L248 94 L258 94 L258 104 C260 112 266 116 266 124 L266 168 Z" fill="#e7b84a"/>
+      <rect x="247" y="88" width="12" height="7" rx="2" fill="#17754a"/>
+      <rect x="243" y="134" width="20" height="16" rx="2" fill="#fbf6ea" opacity=".9"/>
+      <!-- paquet de pates -->
+      <path d="M278 168 L282 120 L316 120 L320 168 Z" fill="#fbf6ea"/>
+      <rect x="286" y="132" width="26" height="20" rx="3" fill="#c0392b" opacity=".85"/>
+      <g stroke="#e7b84a" stroke-width="2.5" stroke-linecap="round"><path d="M292 138 l14 8"/><path d="M292 146 l14 -8"/></g>
+      <!-- petite ardoise de prix -->
+      <rect x="188" y="78" width="74" height="40" rx="5" fill="#173b2b" stroke="#e2cfa8" stroke-width="3"/>
+      <path d="M200 104 l12 -10 9 6 18 -14" fill="none" stroke="#f3e7cf" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </div>
+</section>
 
 <main>
   <!-- Ecran 1 : prevision -->
   <section id="ecran-prix" class="ecran">
-    <div class="deux-colonnes">
-      <label>Ville<select id="prix-ville"></select></label>
-      <label>Produit<select id="prix-produit"></select></label>
+    <div class="grille">
+      <div class="colonne">
+        <div class="carte">
+          <h2 class="carte-titre">Que voulez-vous savoir ?</h2>
+          <label>Ville<select id="prix-ville"></select></label>
+          <span class="etiquette">Produit</span>
+          <div class="choix-produits" id="choix-produits" role="radiogroup" aria-label="Produit"></div>
+          <label class="cache-visuel">Produit<select id="prix-produit"></select></label>
+        </div>
+        <div class="carte carte-resultat" id="prix-carte"></div>
+      </div>
+      <div class="colonne">
+        <div class="carte">
+          <h2 class="carte-titre">L'évolution sur 12 mois</h2>
+          <p class="note">Prix relevés chaque mois sur le marché par la Banque mondiale.</p>
+          <div id="prix-graphique"></div>
+        </div>
+        <div class="carte carte-douce">
+          <h2 class="carte-titre">Comment lire la prévision</h2>
+          <ul class="liste-simple">
+            <li><strong>Prix prévu :</strong> ce que le modèle (Random Forest) attend pour le mois prochain.</li>
+            <li><strong>Si rien ne change :</strong> le prix d'aujourd'hui, reconduit. C'est souvent le cas à Djibouti, où les prix de base sont encadrés.</li>
+            <li><strong>Risque de hausse :</strong> la probabilité que le prix monte de plus de 5 %. À partir de 50 %, une alerte est donnée.</li>
+          </ul>
+        </div>
+      </div>
     </div>
-    <div class="carte" id="prix-carte"></div>
-    <div class="carte">
-      <div class="carte-titre">Les 12 derniers mois</div>
-      <div id="prix-graphique"></div>
-    </div>
-    <p class="note">Source : Banque mondiale (relevés mensuels). Prévision : Random Forest.</p>
   </section>
 
   <!-- Ecran 2 : commercant -->
   <section id="ecran-commercant" class="ecran" hidden>
-    <div class="carte">
-      <div class="carte-titre">Conseil de stock</div>
-      <label>Ville<select id="com-ville"></select></label>
-      <div id="com-conseils"></div>
-      <p class="note">Si le risque de hausse dépasse 50 %, l'application conseille d'acheter le stock avant le mois prochain.</p>
-    </div>
-    <div class="carte">
-      <div class="carte-titre">Calcul de ma marge</div>
-      <div class="deux-colonnes">
-        <label>Prix d'achat du sac (FDJ)<input id="marge-achat" type="number" inputmode="numeric" value="11400" min="1"></label>
-        <label>Poids du sac (kg)<input id="marge-poids" type="number" inputmode="numeric" value="100" min="1"></label>
+    <div class="grille">
+      <div class="carte">
+        <h2 class="carte-titre">Faut-il faire du stock ?</h2>
+        <label>Ma ville<select id="com-ville"></select></label>
+        <div id="com-conseils" class="liste-conseils"></div>
+        <p class="note">Quand le risque de hausse dépasse 50 %, mieux vaut acheter le stock avant le mois prochain.</p>
       </div>
-      <label>Prix de vente au kg (FDJ)<input id="marge-vente" type="number" inputmode="numeric" value="160" min="1"></label>
-      <div id="marge-resultat" class="resultat-marge"></div>
+      <div class="carte">
+        <h2 class="carte-titre">Calculer ma marge</h2>
+        <p class="note">Exemple : un sac de sucre de 100 kg acheté 11 400 FDJ, revendu 160 FDJ le kilo.</p>
+        <div class="deux-colonnes">
+          <label>Prix d'achat du sac (FDJ)<input id="marge-achat" type="number" inputmode="numeric" value="11400" min="1"></label>
+          <label>Poids du sac (kg)<input id="marge-poids" type="number" inputmode="numeric" value="100" min="1"></label>
+        </div>
+        <label>Prix de vente au kg (FDJ)<input id="marge-vente" type="number" inputmode="numeric" value="160" min="1"></label>
+        <div id="marge-resultat" class="resultat-marge"></div>
+      </div>
     </div>
   </section>
 
   <!-- Ecran 3 : comparer -->
   <section id="ecran-villes" class="ecran" hidden>
-    <label>Produit<select id="villes-produit"></select></label>
-    <div class="carte" id="villes-carte"></div>
+    <div class="carte carte-large">
+      <div class="entete-carte">
+        <h2 class="carte-titre">Où est-ce le moins cher ?</h2>
+        <label class="label-ligne">Produit<select id="villes-produit"></select></label>
+      </div>
+      <div id="villes-carte"></div>
+    </div>
   </section>
 
   <!-- Ecran 4 : alertes -->
@@ -62,19 +148,25 @@
 
   <!-- Ecran 5 : signaler -->
   <section id="ecran-signaler" class="ecran" hidden>
-    <p class="intro">Vous avez vu un prix aujourd'hui ? Partagez-le. Vos relevés arrivent tout de suite, sans attendre 3 mois.</p>
-    <form id="form-signaler" class="carte">
-      <label>Ville<select id="sig-ville"></select></label>
-      <label>Quartier ou marché (facultatif)<input id="sig-quartier" maxlength="60" placeholder="Ex. : Marché central"></label>
-      <label>Produit<select id="sig-produit"></select></label>
-      <div class="deux-colonnes">
-        <label>Prix (FDJ)<input id="sig-prix" type="number" inputmode="decimal" min="1" step="any" required></label>
-        <label>Date<input id="sig-date" type="date" required></label>
+    <div class="grille">
+      <form id="form-signaler" class="carte">
+        <h2 class="carte-titre">Le prix que vous avez payé</h2>
+        <label>Ville<select id="sig-ville"></select></label>
+        <label>Quartier ou marché (facultatif)<input id="sig-quartier" maxlength="60" placeholder="Ex. : Marché central"></label>
+        <label>Produit<select id="sig-produit"></select></label>
+        <div class="deux-colonnes">
+          <label>Prix (FDJ)<input id="sig-prix" type="number" inputmode="decimal" min="1" step="any" required></label>
+          <label>Date<input id="sig-date" type="date" required></label>
+        </div>
+        <button type="submit" class="bouton">Envoyer le prix</button>
+        <div id="sig-message" role="status"></div>
+      </form>
+      <div class="carte carte-douce">
+        <h2 class="carte-titre">Pourquoi c'est utile</h2>
+        <p class="texte">Les relevés officiels arrivent avec environ trois mois de retard. Les prix que vous signalez arrivent tout de suite et aident tout le monde à repérer une hausse plus tôt.</p>
+        <p class="texte">Chaque prix est vérifié : un prix inférieur à la moitié, ou supérieur au double, du dernier prix connu est refusé.</p>
       </div>
-      <button type="submit" class="bouton">Envoyer le prix</button>
-    </form>
-    <div id="sig-message" role="status"></div>
-    <p class="note">Les prix signalés sont contrôlés : un prix anormal (moins de la moitié ou plus du double du dernier prix connu) est refusé.</p>
+    </div>
   </section>
 
   <!-- Ecran 6 : surveillance -->
@@ -83,13 +175,15 @@
   </section>
 </main>
 
-<nav class="menu" aria-label="Menu">
-  <a href="#prix" data-ecran="prix">Prix</a>
-  <a href="#commercant" data-ecran="commercant">Commerçant</a>
-  <a href="#villes" data-ecran="villes">Villes</a>
-  <a href="#alertes" data-ecran="alertes">Alertes</a>
-  <a href="#signaler" data-ecran="signaler">Signaler</a>
-</nav>
+<footer class="pied">
+  <div class="pied-dedans">
+    <div>
+      <strong>Prix Djibouti</strong>
+      <p>Prototype : 5 produits, 6 marchés, prévision mensuelle. Données : Banque mondiale, relevés de prix alimentaires (RTFP).</p>
+    </div>
+    <a href="#admin" class="lien-admin">Surveillance du modèle</a>
+  </div>
+</footer>
 
 <script src="/static/app.js"></script>
 </body>

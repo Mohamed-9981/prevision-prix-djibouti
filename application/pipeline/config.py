@@ -42,6 +42,7 @@ SEUIL_ALERTE = 0.5               # alerte si la probabilite de hausse depasse 50
 # Prevision en chaine : produits dont les releves s'arretent avant DATE_FIN.
 # Les pates ne sont plus relevees apres juin 2026 : on prevoit mois par mois
 # (juillet, aout, septembre) puis octobre, en reutilisant chaque prevision
-# comme prix du mois suivant. L'huile n'est pas concernee (rupture en 2026).
+# comme prix du mois suivant. L'huile n'est pas concernee : elle a un releve
+# en septembre 2026 (bidon de 5 L ramene au litre).
 PRODUITS_EN_CHAINE = ["pasta"]
 MAX_MOIS_EN_CHAINE = 6           # au-dela, on refuse de prevoir
