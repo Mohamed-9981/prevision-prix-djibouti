@@ -59,9 +59,10 @@ Problèmes de qualité trouvés et corrigés :
 - En **RMSE** (les grosses erreurs comptent plus), le Random Forest est meilleur :
   il se trompe moins quand les prix bougent vraiment.
 - **Alerte de hausse** : AUC 0,70. Le naïf ne peut, par construction, jamais donner d'alerte.
-- **Stabilité** : avec 5 graines différentes, MAE 7,22 ± 0,02.
+- **Stabilité** : avec 5 graines différentes, MAE 7,26 ± 0,01.
 - **Prévisions d'octobre 2026** : 29 séries (huile comprise), **3 alertes** (sucre à Arta 55 %, Ali Sabieh 54 %, Obock 52 %).
   Les pâtes sont prévues **en chaîne** depuis leur dernier relevé (juin 2026).
+- **Mois suivants** : comme les relevés ont 3 mois de retard, chaque série est aussi prévue en chaîne jusqu'en **janvier 2027** (au plus 6 mois après le dernier relevé). Sur le test 2023-2026, l'erreur passe de 7,3 FDJ à 1 mois à 12,7 FDJ à 4 mois (naïf : 6,6 à 12,4).
 
 ### Validation sur le terrain (prix de vente en boutique)
 
@@ -121,7 +122,7 @@ python lancer_pipeline.py
 | Environnement reproductible | `requirements.txt` avec versions figées, image Docker |
 | Inférence batch | prévisions calculées une fois par mois, lues par l'API |
 | Surveillance du modèle | écran Admin : erreur par trimestre, seuil d'alerte, retard des données |
-| CI (intégration continue) | GitHub Actions : versions figées, pipeline, 33 tests, image Docker |
+| CI (intégration continue) | GitHub Actions : versions figées, pipeline, 36 tests, image Docker |
 
 **Reproductibilité vérifiée** : mêmes données (même SHA-256), même graine et mêmes versions
 donnent les mêmes 29 prévisions et les mêmes 3 alertes sous Windows (Anaconda) et sous
@@ -139,7 +140,7 @@ application/
   pipeline/                     nettoyage, contrat, variables, entraînement, prévision, manifeste
   api/                          API FastAPI
   web/                          page web mobile (HTML, CSS, JavaScript)
-  tests/                        33 tests (pytest)
+  tests/                        36 tests (pytest)
   Dockerfile                    image Docker
 .github/workflows/ci.yml        intégration continue (GitHub Actions)
 ```

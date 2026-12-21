@@ -241,5 +241,6 @@ def surveillance():
         "retard_mois": retard,
         "seuil_alerte_mae": seuil,
         "par_trimestre": trimestres,
+        "par_horizon": met.get("par_horizon", []),
         "conseil": conseil,
     }

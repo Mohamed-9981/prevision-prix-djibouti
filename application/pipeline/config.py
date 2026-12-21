@@ -46,3 +46,8 @@ SEUIL_ALERTE = 0.5               # alerte si la probabilite de hausse depasse 50
 # en septembre 2026 (bidon de 5 L ramene au litre).
 PRODUITS_EN_CHAINE = ["pasta"]
 MAX_MOIS_EN_CHAINE = 6           # au-dela, on refuse de prevoir
+
+# Prevision des mois suivants : les releves arrivent avec ~3 mois de retard,
+# on prolonge donc la chaine jusqu'a janvier 2027 pour tous les produits.
+FIN_HORIZON = "2027-01-01"
+MAX_HORIZON_TEST = 4             # erreur mesuree a 1, 2, 3 et 4 mois sur le test

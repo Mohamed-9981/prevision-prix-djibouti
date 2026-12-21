@@ -104,3 +104,30 @@ def test_rapport_qualite():
 def test_manifeste():
     r = client.get("/manifeste").json()
     assert len(r["identite"]["sha256_donnees"]) == 64
+
+
+def test_mois_suivants_jusqu_a_janvier():
+    # Le riz a Djibouti a un releve en septembre 2026 : octobre a janvier 2027
+    r = client.get("/prevision", params={"marche": "Djibouti", "produit": "riz"}).json()
+    mois = [m["mois"] for m in r["mois_suivants"]]
+    assert mois == ["2026-10", "2026-11", "2026-12", "2027-01"]
+    # Le premier mois de la suite est la prevision affichee en grand
+    assert r["mois_suivants"][0]["prevision_rf"] == r["prevision_rf"]
+
+
+def test_pates_pas_plus_de_6_mois_estimes():
+    # Pates : dernier releve juin 2026, donc au plus decembre 2026
+    r = client.get("/prevision", params={"marche": "Tadjourah", "produit": "pates"}).json()
+    assert r["mois_suivants"][-1]["mois"] == "2026-12"
+    assert max(m["mois_estimes"] for m in r["mois_suivants"]) == 6
+
+
+def test_erreur_par_horizon():
+    h = client.get("/surveillance").json()["par_horizon"]
+    assert [x["horizon"] for x in h] == [1, 2, 3, 4]
+    # A 1 mois, on retrouve exactement le test principal
+    met = client.get("/surveillance").json()["test"]
+    assert h[0]["mae_rf"] == met["random_forest"]["mae"]
+    assert h[0]["mae_naif"] == met["naif"]["mae"]
+    # L'erreur grandit avec l'horizon
+    assert h[0]["mae_rf"] < h[1]["mae_rf"] < h[2]["mae_rf"] < h[3]["mae_rf"]

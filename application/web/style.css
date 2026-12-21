@@ -168,6 +168,8 @@ select:focus, input:focus, .bouton:focus-visible, a:focus-visible, .produit:focu
 .pastille.orange { background: var(--orange-clair); color: var(--orange-texte); }
 .pastille.rouge { background: var(--rouge-clair); color: var(--rouge); }
 .pastille.gris { background: #ece7dc; color: var(--gris); }
+.mois-suivants { display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
+.mois-suivants .tableau td, .mois-suivants .tableau th { padding: 7px 8px; }
 .note-chaine { padding: 10px 12px; border-radius: 12px; background: #fff6e0; color: #7a5200; font-size: 13px; border-left: 3px solid var(--ocre); }
 
 /* ---------- Commercant ---------- */

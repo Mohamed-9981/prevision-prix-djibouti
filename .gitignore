@@ -20,3 +20,7 @@ __pycache__/
 
 # Fichiers verrous temporaires de Word et Excel
 ~$*
+
+# Dossiers de sauvegarde a la racine
+sauvegarde_*/
+rapport/

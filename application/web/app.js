@@ -74,14 +74,15 @@ function choisirProduit(evenement) {
   liste.dispatchEvent(new Event("change"));
 }
 
-function graphique(historique, unite) {
+function graphique(historique, unite, suite = []) {
   if (!historique.length) return '<p class="note">Pas d\'historique pour ce produit dans cette ville.</p>';
   const L = 520, H = 230, gauche = 44, droite = 14, haut = 16, bas = 30;
-  const prix = historique.map(h => h.prix);
+  const prix = historique.map(h => h.prix).concat(suite.map(m => m.prevision_rf));
+  const n = historique.length + suite.length;
   let min = Math.min(...prix), max = Math.max(...prix);
   if (max - min < 10) { min -= 5; max += 5; }
   const ecart = max - min; min -= ecart * 0.1; max += ecart * 0.1;
-  const x = i => gauche + i * (L - gauche - droite) / Math.max(historique.length - 1, 1);
+  const x = i => gauche + i * (L - gauche - droite) / Math.max(n - 1, 1);
   const y = p => haut + (max - p) * (H - haut - bas) / (max - min);
   const points = historique.map((h, i) => `${x(i).toFixed(1)},${y(h.prix).toFixed(1)}`);
   const aire = `M${points[0]} L${points.join(" L")} L${x(historique.length - 1).toFixed(1)},${H - bas} L${gauche},${H - bas} Z`;
@@ -92,17 +93,44 @@ function graphique(historique, unite) {
     ? `<text x="${x(i)}" y="${H - 8}" font-size="11" fill="#5b685f" text-anchor="middle">${nomMoisCourt(h.mois)}</text>` : "").join("");
   const dernier = historique[historique.length - 1];
   const xd = x(historique.length - 1), yd = y(dernier.prix);
-  const description = `Prix des 12 derniers mois, de ${nombre(prix[0])} à ${nombre(dernier.prix)} FDJ par ${unite}`;
+  const nh = historique.length;
+  const pointsSuite = [`${xd.toFixed(1)},${yd.toFixed(1)}`].concat(
+    suite.map((m, k) => `${x(nh + k).toFixed(1)},${y(m.prevision_rf).toFixed(1)}`));
+  const etiquettesSuite = suite.map((m, k) => (k % 2 === 1 || k === suite.length - 1)
+    ? `<text x="${x(nh + k)}" y="${H - 8}" font-size="11" fill="#a0611a" text-anchor="middle">${nomMoisCourt(m.mois)}</text>` : "").join("");
+  const traitSuite = suite.length ? `
+    <line x1="${xd}" y1="${haut}" x2="${xd}" y2="${H - bas}" stroke="#d9c9a8" stroke-dasharray="3 4"/>
+    <text x="${xd + 6}" y="${H - bas - 6}" font-size="11" fill="#a0611a">prévu</text>
+    <polyline points="${pointsSuite.join(" ")}" fill="none" stroke="#c9832b" stroke-width="2.5" stroke-dasharray="6 5" stroke-linecap="round"/>
+    ${suite.map((m, k) => `<circle cx="${x(nh + k)}" cy="${y(m.prevision_rf)}" r="3.5" fill="#fff" stroke="#c9832b" stroke-width="2"/>`).join("")}` : "";
+  const description = `Prix des 12 derniers mois, de ${nombre(historique[0].prix)} à ${nombre(dernier.prix)} FDJ par ${unite}`
+    + (suite.length ? `, puis prévision jusqu'à ${nomMois(suite[suite.length - 1].mois)} : ${nombre(suite[suite.length - 1].prevision_rf)} FDJ` : "");
   return `<svg role="img" aria-label="${echapper(description)}" viewBox="0 0 ${L} ${H}" width="100%">
     <defs><linearGradient id="degrade" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#17754a" stop-opacity=".22"/><stop offset="1" stop-color="#17754a" stop-opacity="0"/></linearGradient></defs>
     ${reperes}
     <path d="${aire}" fill="url(#degrade)"/>
     <polyline points="${points.join(" ")}" fill="none" stroke="#17754a" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    ${traitSuite}
     <circle cx="${xd}" cy="${yd}" r="5.5" fill="#fff" stroke="#0e4a31" stroke-width="3"/>
     <rect x="${xd - 74}" y="${Math.max(yd - 34, 2)}" width="66" height="22" rx="6" fill="#0e4a31"/>
     <text x="${xd - 41}" y="${Math.max(yd - 34, 2) + 15}" font-size="12" font-weight="600" fill="#fff" text-anchor="middle">${nombre(dernier.prix)} FDJ</text>
-    ${etiquettes}</svg>`;
+    ${etiquettes}${etiquettesSuite}</svg>`;
+}
+
+function tableauMoisSuivants(d) {
+  const suite = d.mois_suivants || [];
+  if (suite.length < 2) return "";
+  const lignes = suite.map(m => {
+    const fiable = m.mois_estimes <= 1 ? ["bonne", "vert"] : m.mois_estimes <= 3 ? ["moyenne", "orange"] : ["faible", "gris"];
+    return `<tr><td style="text-align:left">${nomMois(m.mois)}</td><td><strong>${nombre(m.prevision_rf)}</strong> FDJ</td>
+      <td><span class="pastille ${fiable[1]}">${fiable[0]}</span></td></tr>`;
+  }).join("");
+  return `<div class="mois-suivants">
+    <div class="carte-titre">Les prochains mois</div>
+    <table class="tableau"><tr><th style="text-align:left">Mois</th><th>Prix prévu</th><th>Confiance</th></tr>${lignes}</table>
+    <div class="petit-gris">Les relevés arrivent avec environ 3 mois de retard. Chaque mois est prévu à partir du mois d'avant : plus on s'éloigne, moins c'est sûr. Si rien ne change : ${nombre(d.prevision_naif)} FDJ.</div>
+  </div>`;
 }
 
 async function afficherPrix() {
@@ -138,9 +166,10 @@ async function afficherPrix() {
           <div class="jauge-haut"><span>Risque de hausse de plus de 5 %</span><strong>${d.proba_hausse} %</strong></div>
           <div class="jauge-fond"><div class="jauge-niveau" style="width:${Math.min(d.proba_hausse, 100)}%"></div><span class="jauge-seuil" title="seuil d'alerte 50 %"></span></div>
           <div class="jauge-bas">${eleve ? "Alerte : le prix pourrait monter. À surveiller de près." : "Pas d'alerte ce mois-ci : le prix devrait rester calme."}</div>
-        </div>`;
+        </div>
+        ${tableauMoisSuivants(d)}`;
     }
-    document.getElementById("prix-graphique").innerHTML = graphique(d.historique, unite);
+    document.getElementById("prix-graphique").innerHTML = graphique(d.historique, unite, d.mois_suivants || []);
   } catch (e) {
     carte.innerHTML = `<div class="message-erreur">${echapper(e.message)}</div>`;
   }
@@ -227,7 +256,7 @@ async function afficherAlertes() {
     zone.innerHTML = `<div class="carte">
         <div class="alertes-tete"><h2 class="carte-titre">Prévisions pour ${nomMois(d.mois_prevu)}</h2>
           <span class="pastille ${d.nb_alertes ? "orange" : "vert"}">${d.nb_alertes} alerte(s) sur ${d.nb_previsions} prévisions</span></div>
-        <p class="note">Le pourcentage est le risque que le prix monte de plus de 5 %. Environ une alerte sur quatre se confirme : une alerte invite à surveiller, elle n'annonce pas une hausse certaine.</p>
+        <p class="note">Le pourcentage est le risque que le prix monte de plus de 5 %. Environ une alerte sur trois se confirme (29 % sur le test) : une alerte invite à surveiller, elle n'annonce pas une hausse certaine.</p>
       </div>
       <div style="margin-top:20px">${cartes}</div>`;
   } catch (e) {
@@ -298,6 +327,12 @@ async function afficherAdmin() {
           <strong style="color:#6b3608">${nomMois(d.dernieres_donnees)}</strong>
           <div class="petit-gris" style="color:#6b3608">${d.retard_mois} mois de retard</div></div>
       </div>
+      ${d.par_horizon && d.par_horizon.length ? `<div class="carte">
+        <div class="carte-titre">Erreur selon l'horizon (test 2023-2026)</div>
+        <table class="tableau"><tr><th>Horizon</th><th>Naïf</th><th>Random Forest</th></tr>
+          ${d.par_horizon.map(h => `<tr><td>${h.horizon} mois</td><td>${nombre(h.mae_naif)}</td><td>${nombre(h.mae_rf)}</td></tr>`).join("")}</table>
+        <div class="petit-gris">MAE en FDJ. Plus on prévoit loin, plus l'erreur grandit, pour les deux méthodes.</div>
+      </div>` : ""}
       <div class="carte">
         <div class="carte-titre">Résultats sur le test 2023-2026</div>
         <table class="tableau"><tr><th>Modèle</th><th>MAE</th><th>RMSE</th></tr>

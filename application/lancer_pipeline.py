@@ -3,10 +3,10 @@
 Resultat dans le dossier "modeles" :
   modeles.joblib    les deux Random Forest entraines
   metriques.json    les erreurs sur le test 2023-2026
-  previsions.json   les previsions du mois prochain
+  previsions.json   les previsions du mois prochain et des mois suivants
   historique.json   les 12 derniers prix de chaque serie
 """
-from pipeline import config, contrat, donnees, manifeste, entrainer, prevoir, variables
+from pipeline import config, contrat, donnees, horizons, manifeste, entrainer, prevoir, variables
 
 
 def main():
@@ -35,10 +35,14 @@ def main():
     print("3. Entrainement et evaluation")
     foret, clf, colonnes = entrainer.entrainer(train)
     metriques = entrainer.evaluer(foret, clf, colonnes, test)
+    metriques["par_horizon"] = horizons.erreur_par_horizon(tab, foret, colonnes,
+                                                         config.MAX_HORIZON_TEST)
     entrainer.sauvegarder(foret, clf, colonnes, metriques)
     print("   naif          MAE", metriques["naif"]["mae"], "| RMSE", metriques["naif"]["rmse"])
     print("   Random Forest MAE", metriques["random_forest"]["mae"], "| RMSE", metriques["random_forest"]["rmse"])
     print("   alerte AUC   ", metriques["alerte_auc"])
+    for h in metriques["par_horizon"]:
+        print(f"   a {h['horizon']} mois : naif MAE {h['mae_naif']} | Random Forest MAE {h['mae_rf']}")
 
     print("4. Previsions du mois prochain")
     prev = prevoir.prevoir_dernier_mois(tab, foret, clf, colonnes)
@@ -46,6 +50,11 @@ def main():
     print("   series avec releve en", config.DATE_FIN[:7], ":", len(prev))
     print("   series prevues en chaine (pates) :", len(chaine))
     prev = prev + chaine
+    suites = horizons.prevoir_mois_suivants(tab, foret, clf, colonnes)
+    for p in prev:
+        p["mois_suivants"] = suites.get(f"{p['marche']}|{p['produit']}", [])
+    print("   mois suivants prevus jusqu'a", config.FIN_HORIZON[:7],
+          "(au plus", config.MAX_MOIS_EN_CHAINE, "mois apres le dernier releve)")
     prevoir.sauvegarder(prev, prevoir.historique(propre))
     print("   series prevues :", len(prev), "| alertes :", sum(p["alerte"] for p in prev))
 
