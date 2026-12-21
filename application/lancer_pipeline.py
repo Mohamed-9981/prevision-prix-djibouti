@@ -1,0 +1,64 @@
+"""Lance tout le pipeline : python lancer_pipeline.py
+
+Resultat dans le dossier "modeles" :
+  modeles.joblib    les deux Random Forest entraines
+  metriques.json    les erreurs sur le test 2023-2026
+  previsions.json   les previsions du mois prochain
+  historique.json   les 12 derniers prix de chaque serie
+"""
+from pipeline import config, contrat, donnees, manifeste, entrainer, prevoir, variables
+
+
+def main():
+    print("1. Lecture et nettoyage des donnees")
+    brut = donnees.charger_brut()
+    contrat.exiger_schema(brut)
+    propre = donnees.nettoyer(brut)
+    print("   lignes propres :", len(propre))
+
+    print("1 bis. Contrat de donnees (rapport : modeles/rapport_qualite.json)")
+    rapport = contrat.appliquer(brut, propre)
+    print("   resultat :", rapport["resultat"], "|", rapport["nb_ok"], "regles OK,",
+          rapport["nb_avertissements"], "avertissement(s)")
+    for r in rapport["regles"]:
+        if r["statut"] != "OK":
+            print("   ", r["statut"], ":", r["regle"], "-", r["detail"][:90])
+    for s in rapport["changements_unite_dans_le_brut"]:
+        print("   changement d'unite dans le fichier brut (corrige au nettoyage) :",
+              s["produit"], s["mois"])
+
+    print("2. Construction des variables")
+    tab = variables.construire_tableau(propre)
+    train, test = variables.decouper(variables.lignes_apprentissage(tab))
+    print("   entrainement :", len(train), "lignes | test :", len(test), "lignes")
+
+    print("3. Entrainement et evaluation")
+    foret, clf, colonnes = entrainer.entrainer(train)
+    metriques = entrainer.evaluer(foret, clf, colonnes, test)
+    entrainer.sauvegarder(foret, clf, colonnes, metriques)
+    print("   naif          MAE", metriques["naif"]["mae"], "| RMSE", metriques["naif"]["rmse"])
+    print("   Random Forest MAE", metriques["random_forest"]["mae"], "| RMSE", metriques["random_forest"]["rmse"])
+    print("   alerte AUC   ", metriques["alerte_auc"])
+
+    print("4. Previsions du mois prochain")
+    prev = prevoir.prevoir_dernier_mois(tab, foret, clf, colonnes)
+    chaine = prevoir.prevoir_en_chaine(tab, foret, clf, colonnes)
+    print("   series avec releve en", config.DATE_FIN[:7], ":", len(prev))
+    print("   series prevues en chaine (pates) :", len(chaine))
+    prev = prev + chaine
+    prevoir.sauvegarder(prev, prevoir.historique(propre))
+    print("   series prevues :", len(prev), "| alertes :", sum(p["alerte"] for p in prev))
+
+    print("5. Manifeste d'experience (modeles/manifeste.json)")
+    m = manifeste.construire(metriques, prev, rapport, len(train), len(test))
+    manifeste.sauvegarder(m)
+    print("   run :", m["identite"]["run_id"])
+    print("   SHA-256 des donnees :", m["identite"]["sha256_donnees"][:16] + "...")
+    print("   Python", m["environnement"]["python"], "| scikit-learn",
+          m["environnement"]["bibliotheques"]["scikit-learn"])
+
+    print("Termine. Fichiers dans :", config.DOSSIER_MODELES)
+
+
+if __name__ == "__main__":
+    main()

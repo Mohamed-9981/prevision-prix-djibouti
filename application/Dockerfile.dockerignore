@@ -1,0 +1,11 @@
+# Fichiers a NE PAS mettre dans l'image (chemins depuis le dossier du projet).
+# On exclut tout, puis on garde seulement le fichier de donnees et le code.
+*
+!donnees/DJI_RTFP_mkt_2008_2026-12-14.csv
+!application/
+application/modeles/
+application/signalements/
+application/sauvegarde_*/
+application/.pytest_cache/
+**/__pycache__/
+**/*.pyc

@@ -1,0 +1,12 @@
+# Versions figees (cours MLOps 2, p. 18 : "installation depuis des dependances figees").
+# Python 3.12. Ce sont les versions de l'environnement de reference du projet.
+# Ne pas changer une version sans relancer le pipeline et comparer les manifestes :
+# avec scikit-learn 1.9.1 au lieu de 1.8.0, on obtient 6 alertes au lieu de 3.
+pandas==2.2.2
+numpy==1.26.4
+scikit-learn==1.8.0
+joblib==1.4.2
+fastapi==0.168.3
+uvicorn==0.58.0
+pytest==7.4.4
+httpx==0.28.1

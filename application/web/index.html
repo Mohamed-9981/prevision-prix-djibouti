@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prix Djibouti</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="entete">
+  <div class="entete-haut">
+    <span class="marque">Prix Djibouti</span>
+    <a href="#admin" class="lien-admin">Admin</a>
+  </div>
+  <h1 id="titre">Prix du mois prochain</h1>
+</header>
+
+<main>
+  <!-- Ecran 1 : prevision -->
+  <section id="ecran-prix" class="ecran">
+    <div class="deux-colonnes">
+      <label>Ville<select id="prix-ville"></select></label>
+      <label>Produit<select id="prix-produit"></select></label>
+    </div>
+    <div class="carte" id="prix-carte"></div>
+    <div class="carte">
+      <div class="carte-titre">Les 12 derniers mois</div>
+      <div id="prix-graphique"></div>
+    </div>
+    <p class="note">Source : Banque mondiale (relevés mensuels). Prévision : Random Forest.</p>
+  </section>
+
+  <!-- Ecran 2 : commercant -->
+  <section id="ecran-commercant" class="ecran" hidden>
+    <div class="carte">
+      <div class="carte-titre">Conseil de stock</div>
+      <label>Ville<select id="com-ville"></select></label>
+      <div id="com-conseils"></div>
+      <p class="note">Si le risque de hausse dépasse 50 %, l'application conseille d'acheter le stock avant le mois prochain.</p>
+    </div>
+    <div class="carte">
+      <div class="carte-titre">Calcul de ma marge</div>
+      <div class="deux-colonnes">
+        <label>Prix d'achat du sac (FDJ)<input id="marge-achat" type="number" inputmode="numeric" value="11400" min="1"></label>
+        <label>Poids du sac (kg)<input id="marge-poids" type="number" inputmode="numeric" value="100" min="1"></label>
+      </div>
+      <label>Prix de vente au kg (FDJ)<input id="marge-vente" type="number" inputmode="numeric" value="160" min="1"></label>
+      <div id="marge-resultat" class="resultat-marge"></div>
+    </div>
+  </section>
+
+  <!-- Ecran 3 : comparer -->
+  <section id="ecran-villes" class="ecran" hidden>
+    <label>Produit<select id="villes-produit"></select></label>
+    <div class="carte" id="villes-carte"></div>
+  </section>
+
+  <!-- Ecran 4 : alertes -->
+  <section id="ecran-alertes" class="ecran" hidden>
+    <div id="alertes-liste"></div>
+  </section>
+
+  <!-- Ecran 5 : signaler -->
+  <section id="ecran-signaler" class="ecran" hidden>
+    <p class="intro">Vous avez vu un prix aujourd'hui ? Partagez-le. Vos relevés arrivent tout de suite, sans attendre 3 mois.</p>
+    <form id="form-signaler" class="carte">
+      <label>Ville<select id="sig-ville"></select></label>
+      <label>Quartier ou marché (facultatif)<input id="sig-quartier" maxlength="60" placeholder="Ex. : Marché central"></label>
+      <label>Produit<select id="sig-produit"></select></label>
+      <div class="deux-colonnes">
+        <label>Prix (FDJ)<input id="sig-prix" type="number" inputmode="decimal" min="1" step="any" required></label>
+        <label>Date<input id="sig-date" type="date" required></label>
+      </div>
+      <button type="submit" class="bouton">Envoyer le prix</button>
+    </form>
+    <div id="sig-message" role="status"></div>
+    <p class="note">Les prix signalés sont contrôlés : un prix anormal (moins de la moitié ou plus du double du dernier prix connu) est refusé.</p>
+  </section>
+
+  <!-- Ecran 6 : surveillance -->
+  <section id="ecran-admin" class="ecran" hidden>
+    <div id="admin-contenu"></div>
+  </section>
+</main>
+
+<nav class="menu" aria-label="Menu">
+  <a href="#prix" data-ecran="prix">Prix</a>
+  <a href="#commercant" data-ecran="commercant">Commerçant</a>
+  <a href="#villes" data-ecran="villes">Villes</a>
+  <a href="#alertes" data-ecran="alertes">Alertes</a>
+  <a href="#signaler" data-ecran="signaler">Signaler</a>
+</nav>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+# Fichiers a ne PAS envoyer sur GitHub
+
+# Resultats recrees par le pipeline (python lancer_pipeline.py)
+application/modeles/
+
+# Prix signales par les utilisateurs (donnees de personnes)
+application/signalements/
+
+# Sauvegardes locales des anciennes versions
+application/sauvegarde_*/
+
+# Donnees privees de la boutique (validation terrain, non publiees)
+donnees/prix_boutique_albert.xlsx
+
+# Fichiers temporaires de Python, pytest et Jupyter
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
