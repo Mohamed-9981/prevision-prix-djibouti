@@ -274,3 +274,11 @@ svg.icone { background: #f1ead9; border-radius: 50%; padding: 3px; }
 #admin-contenu svg { max-width: 640px; }
 .barres + .note { margin-top: 4px; }
 #villes-carte { display: flex; flex-direction: column; gap: 16px; }
+
+/* Bandeau de telechargement de l'application mobile */
+.telecharger { background: #f3e3c7; border-bottom: 1px solid #e2cfa8; }
+.telecharger-dedans { max-width: 1160px; margin: 0 auto; padding: 10px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.telecharger p { margin: 0; font-size: 15px; color: #4a3a1d; }
+.telecharger button { background: var(--vert-nuit); color: #fff; border: 0; border-radius: 999px; padding: 10px 20px; font: 600 15px Inter, Arial, sans-serif; cursor: pointer; }
+.telecharger button:hover { background: var(--vert); }
+.telecharger-aide { max-width: 1160px; margin: 0 auto; padding: 0 24px 10px; font-size: 14px; color: #4a3a1d; }

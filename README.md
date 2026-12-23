@@ -122,7 +122,7 @@ python lancer_pipeline.py
 | Environnement reproductible | `requirements.txt` avec versions figées, image Docker |
 | Inférence batch | prévisions calculées une fois par mois, lues par l'API |
 | Surveillance du modèle | écran Admin : erreur par trimestre, seuil d'alerte, retard des données |
-| CI (intégration continue) | GitHub Actions : versions figées, pipeline, 36 tests, image Docker |
+| CI (intégration continue) | GitHub Actions : versions figées, pipeline, 37 tests, image Docker |
 
 **Reproductibilité vérifiée** : mêmes données (même SHA-256), même graine et mêmes versions
 donnent les mêmes 29 prévisions et les mêmes 3 alertes sous Windows (Anaconda) et sous
@@ -140,7 +140,7 @@ application/
   pipeline/                     nettoyage, contrat, variables, entraînement, prévision, manifeste
   api/                          API FastAPI
   web/                          page web mobile (HTML, CSS, JavaScript)
-  tests/                        36 tests (pytest)
+  tests/                        37 tests (pytest)
   Dockerfile                    image Docker
 .github/workflows/ci.yml        intégration continue (GitHub Actions)
 ```
@@ -155,3 +155,8 @@ application/
 ## Outils
 
 Jupyter, Python (pandas, scikit-learn, FastAPI), Orange, Docker, GitHub (Actions).
+
+## Application en ligne et application mobile
+
+- Site : https://prix-djibouti.onrender.com (hébergement gratuit Render, construit depuis `application/Dockerfile`).
+- Application mobile : sur le site, bouton « Télécharger l'application ». C'est une application web installable (PWA) : elle s'installe sur Android et iPhone depuis le navigateur, sans magasin d'applications.

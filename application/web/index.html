@@ -9,6 +9,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="/static/style.css">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/static/icone-192.png">
+<link rel="apple-touch-icon" href="/static/icone-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Prix Djibouti">
 </head>
 <body>
 
@@ -27,6 +32,15 @@
     </nav>
   </div>
 </header>
+
+<!-- Telechargement de l'application mobile (cache si deja installee) -->
+<div class="telecharger" id="telecharger">
+  <div class="telecharger-dedans">
+    <p><strong>Application mobile</strong> : installez Prix Djibouti sur votre téléphone, sans passer par un magasin d'applications.</p>
+    <button type="button" id="btn-installer">Télécharger l'application</button>
+  </div>
+  <p class="telecharger-aide" id="aide-installer" hidden></p>
+</div>
 
 <!-- Bandeau : titre de la rubrique et phrase d'accueil -->
 <section class="bandeau" id="bandeau">
@@ -186,5 +200,33 @@
 </footer>
 
 <script src="/static/app.js"></script>
+<script>
+// Application mobile : enregistrement du service worker et bouton d'installation
+(function () {
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/sw.js").catch(function () {});
+  }
+  var bloc = document.getElementById("telecharger");
+  var bouton = document.getElementById("btn-installer");
+  var aide = document.getElementById("aide-installer");
+  var dejaInstallee = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
+  if (dejaInstallee) { bloc.hidden = true; return; }
+  var demande = null;
+  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); demande = e; });
+  window.addEventListener("appinstalled", function () { bloc.hidden = true; });
+  bouton.addEventListener("click", function () {
+    if (demande) {
+      demande.prompt();
+      demande.userChoice.then(function () { demande = null; });
+      return;
+    }
+    var iphone = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    aide.textContent = iphone
+      ? "Sur iPhone : touchez le bouton Partager de Safari, puis « Sur l'écran d'accueil »."
+      : "Ouvrez le menu du navigateur (trois points), puis « Installer l'application » ou « Ajouter à l'écran d'accueil ».";
+    aide.hidden = false;
+  });
+})();
+</script>
 </body>
 </html>

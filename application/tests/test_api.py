@@ -131,3 +131,12 @@ def test_erreur_par_horizon():
     assert h[0]["mae_naif"] == met["naif"]["mae"]
     # L'erreur grandit avec l'horizon
     assert h[0]["mae_rf"] < h[1]["mae_rf"] < h[2]["mae_rf"] < h[3]["mae_rf"]
+
+
+def test_application_mobile_installable():
+    # Manifeste et service worker servis a la racine (PWA telechargeable)
+    rep = client.get("/manifest.webmanifest")
+    assert rep.status_code == 200
+    assert rep.json()["display"] == "standalone"
+    assert client.get("/sw.js").status_code == 200
+    assert client.get("/static/icone-512.png").status_code == 200

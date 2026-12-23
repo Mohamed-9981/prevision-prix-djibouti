@@ -47,6 +47,18 @@ def accueil():
     return FileResponse(DOSSIER_WEB / "index.html")
 
 
+# Application mobile (PWA) : le manifeste et le service worker doivent etre
+# servis a la racine du site pour que le telephone puisse l'installer.
+@app.get("/manifest.webmanifest", include_in_schema=False)
+def manifeste_pwa():
+    return FileResponse(DOSSIER_WEB / "manifest.webmanifest", media_type="application/manifest+json")
+
+
+@app.get("/sw.js", include_in_schema=False)
+def service_worker():
+    return FileResponse(DOSSIER_WEB / "sw.js", media_type="application/javascript")
+
+
 # ---------- Lecture des fichiers du pipeline ----------
 
 def _lire_json(nom):
