@@ -122,12 +122,19 @@ python lancer_pipeline.py
 | Environnement reproductible | `requirements.txt` avec versions figées, image Docker |
 | Inférence batch | prévisions calculées une fois par mois, lues par l'API |
 | Surveillance du modèle | écran Admin : erreur par trimestre, seuil d'alerte, retard des données |
-| CI (intégration continue) | GitHub Actions : versions figées, pipeline, 37 tests, image Docker |
+| CI (intégration continue) | GitHub Actions : versions figées, pipeline, 45 tests, image Docker |
 
 **Reproductibilité vérifiée** : mêmes données (même SHA-256), même graine et mêmes versions
 donnent les mêmes 29 prévisions et les mêmes 3 alertes sous Windows (Anaconda) et sous
 Linux (Docker). Avec une autre version de scikit-learn (1.9.1 au lieu de 1.8.0),
 on obtient 6 alertes au lieu de 3 : d'où les versions figées.
+
+## Surveillance et gouvernance
+
+- **Dérive des données** (KS et PSI, référence 2008-2022, fenêtres de 12 mois) : `modeles/rapport_derive.json`, route `/derive`.
+- **Santé du service** (requêtes, latence p95, erreurs 5xx) : route `/systeme` ; vérification du site toutes les 30 minutes (`.github/workflows/surveillance.yml`).
+- **Règle de promotion** : un nouveau modèle remplace l'ancien seulement si le contrat de données est accepté, si le RMSE du Random Forest est inférieur à celui du naïf, si l'AUC est d'au moins 0,65 et s'il n'y a pas plus de 2 % d'erreur en plus. Chaque décision est notée dans `modeles/journal_decisions.jsonl` (route `/decisions`).
+- **Documents** : [fiche du modèle](docs/model_card.md), [fiche des données](docs/fiche_donnees.md), [registre des risques](docs/registre_risques.md), [politique d'alerte](docs/politique_alerte.md).
 
 ## Organisation du dépôt
 
@@ -140,7 +147,7 @@ application/
   pipeline/                     nettoyage, contrat, variables, entraînement, prévision, manifeste
   api/                          API FastAPI
   web/                          page web mobile (HTML, CSS, JavaScript)
-  tests/                        37 tests (pytest)
+  tests/                        45 tests (pytest)
   Dockerfile                    image Docker
 .github/workflows/ci.yml        intégration continue (GitHub Actions)
 ```

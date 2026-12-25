@@ -311,6 +311,10 @@ async function afficherAdmin() {
     const d = await api("/surveillance");
     const q = await api("/qualite");
     const m = await api("/manifeste");
+    const sy = await api("/systeme");
+    const dv = await api("/derive");
+    const jd = (await api("/decisions")).decisions;
+    const coulDerive = {STABLE: "vert", "A SURVEILLER": "orange", DERIVE: "rouge", "TROP PEU": "orange"};
     const couleurs = {OK: "vert", ECHEC: "rouge", AVERTISSEMENT: "orange"};
     const regles = q.regles.map(r => `<tr><td>${echapper(r.dimension)}</td><td style="text-align:left">${echapper(r.regle)}
       ${r.statut !== "OK" ? `<div class="petit-gris">${echapper(r.detail)}</div>` : ""}</td>
@@ -326,6 +330,38 @@ async function afficherAdmin() {
         <div class="carte" style="background:#fff3e6"><div class="petit-gris" style="color:#6b3608">Dernières données</div>
           <strong style="color:#6b3608">${nomMois(d.dernieres_donnees)}</strong>
           <div class="petit-gris" style="color:#6b3608">${d.retard_mois} mois de retard</div></div>
+      </div>
+      <div class="carte">
+        <div class="carte-titre">Santé du système en production
+          <span class="pastille ${sy.etat === "OK" ? "vert" : sy.etat === "LENT" ? "orange" : "rouge"}">${sy.etat === "OK" ? "OK" : sy.etat === "LENT" ? "lent" : "alerte"}</span></div>
+        <table class="tableau">
+          <tr><td>En service depuis</td><td style="text-align:left">${nombre(sy.en_service_depuis_min)} min (démarré le ${echapper(sy.demarre_le)})</td></tr>
+          <tr><td>Requêtes reçues</td><td style="text-align:left">${sy.requetes}</td></tr>
+          <tr><td>Temps de réponse moyen</td><td style="text-align:left">${sy.temps_moyen_ms === null ? "-" : nombre(sy.temps_moyen_ms) + " ms"}</td></tr>
+          <tr><td>Temps de réponse (95 % des requêtes)</td><td style="text-align:left">${sy.temps_p95_ms === null ? "-" : nombre(sy.temps_p95_ms) + " ms"} (seuil ${sy.seuil_lent_ms} ms)</td></tr>
+          <tr><td>Erreurs serveur (5xx)</td><td style="text-align:left">${sy.erreurs_serveur} (${nombre(sy.taux_erreurs_serveur_pct)} %)</td></tr>
+          <tr><td>Erreurs de saisie (4xx)</td><td style="text-align:left">${sy.erreurs_client}</td></tr>
+        </table>
+        <table class="tableau"><tr><th>Heure</th><th>Adresse</th><th>Code</th><th>Durée</th></tr>
+          ${sy.dernieres_requetes.map(r => `<tr><td>${echapper(r.heure)}</td><td style="text-align:left">${echapper(r.chemin)}</td><td>${r.code}</td><td>${nombre(r.duree_ms)} ms</td></tr>`).join("")}</table>
+        <div class="petit-gris">Vérification automatique du site toutes les 30 minutes par GitHub Actions (route /sante).</div>
+      </div>
+      <div class="carte">
+        <div class="carte-titre">Dérive des données (KS et PSI)
+          <span class="pastille ${dv.nb_alertes ? "rouge" : "vert"}">${dv.nb_alertes ? dv.nb_alertes + " alerte(s)" : "stable"}</span></div>
+        <div class="petit-gris">Référence : ${echapper(dv.reference)}. Règle : ${echapper(dv.regle)} (alpha corrigé ${dv.alpha_bonferroni}).</div>
+        <table class="tableau"><tr><th>Variable</th>${dv.variables[0].fenetres.map(f => `<th>${echapper(f.fenetre)}</th>`).join("")}</tr>
+          ${dv.variables.map(v => `<tr><td style="text-align:left">${echapper(v.nom)}</td>${v.fenetres.map(f =>
+            `<td><span class="pastille ${coulDerive[f.statut]}">${f.psi === undefined ? "-" : "PSI " + nombre(f.psi)}</span></td>`).join("")}</tr>`).join("")}</table>
+        <p class="intro">${echapper(dv.conclusion)}</p>
+      </div>
+      <div class="carte">
+        <div class="carte-titre">Journal des décisions de promotion</div>
+        <table class="tableau"><tr><th>Date (UTC)</th><th>Décision</th><th>Raison</th><th>Commit</th></tr>
+          ${jd.map(j => `<tr><td>${echapper(j.date_utc.replace("T", " ").slice(0, 16))}</td>
+            <td><span class="pastille ${j.decision === "ACCEPTE" ? "vert" : "rouge"}">${j.decision === "ACCEPTE" ? "acceptée" : "refusée"}</span></td>
+            <td style="text-align:left">${echapper(j.raison)}</td><td><code>${echapper(j.commit)}</code></td></tr>`).join("")}</table>
+        <div class="petit-gris">Un nouveau modèle remplace l'ancien seulement si : contrat de données accepté, RMSE du RF inférieur au naïf, AUC d'au moins 0,65, et pas plus de 2 % d'erreur en plus que la version en service.</div>
       </div>
       ${d.par_horizon && d.par_horizon.length ? `<div class="carte">
         <div class="carte-titre">Erreur selon l'horizon (test 2023-2026)</div>

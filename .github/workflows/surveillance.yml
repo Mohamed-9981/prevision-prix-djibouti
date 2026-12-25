@@ -1,0 +1,28 @@
+# Surveillance du site en production.
+# Toutes les 30 minutes, GitHub Actions appelle la route /sante du site en ligne.
+# Si le site ne repond pas, le job echoue et GitHub envoie un e-mail au proprietaire du depot.
+name: Surveillance du site
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+jobs:
+  sante:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verifier /sante (le site gratuit peut mettre 1 minute a se reveiller)
+        run: |
+          for essai in 1 2 3; do
+            if curl -fsS --max-time 120 https://prix-djibouti.onrender.com/sante; then
+              echo ""
+              echo "Site en ligne"
+              curl -fsS --max-time 60 https://prix-djibouti.onrender.com/systeme | head -c 600
+              exit 0
+            fi
+            echo "Essai $essai echoue, nouvel essai dans 30 s"
+            sleep 30
+          done
+          echo "ALERTE : le site ne repond pas"
+          exit 1

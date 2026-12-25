@@ -10,16 +10,18 @@ L'API n'entraine rien : elle lit les fichiers produits par lancer_pipeline.py
 import csv
 import json
 import os
+import time
+from collections import deque
 from datetime import date, datetime
 from pathlib import Path
 from typing import Optional
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from pipeline import config
+from pipeline import config, promotion
 
 DOSSIER_MODELES = Path(os.environ.get("DOSSIER_MODELES", config.DOSSIER_MODELES))
 DOSSIER_SIGNALEMENTS = Path(os.environ.get("DOSSIER_SIGNALEMENTS", config.DOSSIER_APP / "signalements"))
@@ -35,6 +37,40 @@ app = FastAPI(
     description="Prevision du prix du mois prochain (5 produits, 6 marches). Prototype.",
     version="1.0",
 )
+
+
+# ---------- Surveillance du systeme en production ----------
+# Chaque requete est mesuree (duree, code de reponse). Les compteurs sont gardes
+# en memoire depuis le demarrage du serveur et lus par la route /systeme.
+DEMARRAGE = datetime.now()
+SYSTEME = {"requetes": 0, "erreurs_serveur": 0, "erreurs_client": 0}
+DUREES_MS = deque(maxlen=500)
+DERNIERES = deque(maxlen=10)
+SEUIL_LENT_MS = 1000
+
+
+@app.middleware("http")
+async def mesurer_requete(request: Request, appel_suivant):
+    debut = time.perf_counter()
+    try:
+        reponse = await appel_suivant(request)
+        code = reponse.status_code
+    except Exception:
+        code = 500
+        raise
+    finally:
+        chemin = request.url.path
+        if not chemin.startswith("/static") and chemin not in ("/systeme", "/sw.js", "/favicon.ico"):
+            duree = round((time.perf_counter() - debut) * 1000, 1)
+            SYSTEME["requetes"] += 1
+            if code >= 500:
+                SYSTEME["erreurs_serveur"] += 1
+            elif code >= 400:
+                SYSTEME["erreurs_client"] += 1
+            DUREES_MS.append(duree)
+            DERNIERES.appendleft({"heure": datetime.now().strftime("%H:%M:%S"), "chemin": chemin,
+                                  "code": code, "duree_ms": duree})
+    return reponse
 
 
 # La page web (dossier web) : servie a l'adresse d'accueil
@@ -223,6 +259,48 @@ def qualite():
 def manifeste():
     """Ecran 6 (administrateur) : carte d'identite du dernier entrainement."""
     return _lire_json("manifeste.json")
+
+
+@app.get("/systeme")
+def systeme():
+    """Ecran 6 (administrateur) : sante du serveur en production."""
+    durees = sorted(DUREES_MS)
+    n = len(durees)
+    moyenne = round(sum(durees) / n, 1) if n else None
+    p95 = durees[min(n - 1, int(0.95 * n))] if n else None
+    nb = SYSTEME["requetes"]
+    taux = round(100 * SYSTEME["erreurs_serveur"] / nb, 2) if nb else 0.0
+    if taux > 5:
+        etat = "ALERTE"
+    elif p95 is not None and p95 > SEUIL_LENT_MS:
+        etat = "LENT"
+    else:
+        etat = "OK"
+    return {
+        "etat": etat,
+        "demarre_le": DEMARRAGE.strftime("%Y-%m-%d %H:%M:%S"),
+        "en_service_depuis_min": round((datetime.now() - DEMARRAGE).total_seconds() / 60, 1),
+        "requetes": nb,
+        "erreurs_serveur": SYSTEME["erreurs_serveur"],
+        "erreurs_client": SYSTEME["erreurs_client"],
+        "taux_erreurs_serveur_pct": taux,
+        "temps_moyen_ms": moyenne,
+        "temps_p95_ms": p95,
+        "seuil_lent_ms": SEUIL_LENT_MS,
+        "dernieres_requetes": list(DERNIERES),
+    }
+
+
+@app.get("/derive")
+def derive():
+    """Ecran 6 (administrateur) : derive des donnees (KS et PSI, cours MLOps 7)."""
+    return _lire_json("rapport_derive.json")
+
+
+@app.get("/decisions")
+def decisions():
+    """Ecran 6 (administrateur) : journal des decisions de promotion (cours MLOps 8)."""
+    return {"decisions": promotion.lire_journal(DOSSIER_MODELES)}
 
 
 @app.get("/surveillance")

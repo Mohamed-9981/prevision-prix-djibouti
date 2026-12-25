@@ -6,7 +6,8 @@ Resultat dans le dossier "modeles" :
   previsions.json   les previsions du mois prochain et des mois suivants
   historique.json   les 12 derniers prix de chaque serie
 """
-from pipeline import config, contrat, donnees, horizons, manifeste, entrainer, prevoir, variables
+from pipeline import (config, contrat, derive, donnees, horizons, manifeste, entrainer, prevoir,
+                      promotion, variables)
 
 
 def main():
@@ -32,11 +33,33 @@ def main():
     train, test = variables.decouper(variables.lignes_apprentissage(tab))
     print("   entrainement :", len(train), "lignes | test :", len(test), "lignes")
 
+    print("2 bis. Derive des donnees (rapport : modeles/rapport_derive.json)")
+    rap_derive = derive.analyser(tab)
+    derive.sauvegarder(rap_derive)
+    for v in rap_derive["variables"]:
+        f = v["fenetres"][-1]
+        print(f"   {v['variable']:15s} PSI {f.get('psi', '-')} | KS D {f.get('ks_d', '-')} -> {v['statut_final']}"
+              + ("  (ALERTE persistante)" if v["alerte"] else ""))
+    print("  ", rap_derive["conclusion"])
+
     print("3. Entrainement et evaluation")
     foret, clf, colonnes = entrainer.entrainer(train)
     metriques = entrainer.evaluer(foret, clf, colonnes, test)
     metriques["par_horizon"] = horizons.erreur_par_horizon(tab, foret, colonnes,
                                                          config.MAX_HORIZON_TEST)
+
+    print("3 bis. Regle de promotion (journal : modeles/journal_decisions.jsonl)")
+    en_service = promotion.version_en_service()
+    decision = promotion.decider(metriques, rapport, en_service)
+    for c in decision["controles"]:
+        print(f"   {'OK   ' if c['ok'] else 'ECHEC'} {c['controle']:15s} {c['critere']} ({c['valeur']})")
+    print("   decision :", decision["decision"], "-", decision["raison"])
+    if decision["decision"] == "REFUSE":
+        m = manifeste.construire(metriques, [], rapport, len(train), len(test))
+        promotion.journaliser(decision, m["identite"]["sha256_donnees"], m["identite"]["run_id"],
+                              en_service)
+        print("   Candidat refuse : la version en service est gardee. Arret.")
+        return
     entrainer.sauvegarder(foret, clf, colonnes, metriques)
     print("   naif          MAE", metriques["naif"]["mae"], "| RMSE", metriques["naif"]["rmse"])
     print("   Random Forest MAE", metriques["random_forest"]["mae"], "| RMSE", metriques["random_forest"]["rmse"])
@@ -61,6 +84,8 @@ def main():
     print("5. Manifeste d'experience (modeles/manifeste.json)")
     m = manifeste.construire(metriques, prev, rapport, len(train), len(test))
     manifeste.sauvegarder(m)
+    promotion.journaliser(decision, m["identite"]["sha256_donnees"], m["identite"]["run_id"],
+                          en_service)
     print("   run :", m["identite"]["run_id"])
     print("   SHA-256 des donnees :", m["identite"]["sha256_donnees"][:16] + "...")
     print("   Python", m["environnement"]["python"], "| scikit-learn",

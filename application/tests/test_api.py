@@ -140,3 +140,20 @@ def test_application_mobile_installable():
     assert rep.json()["display"] == "standalone"
     assert client.get("/sw.js").status_code == 200
     assert client.get("/static/icone-512.png").status_code == 200
+
+
+def test_surveillance_systeme():
+    # Les requetes sont comptees et chronometrees
+    client.get("/sante")
+    s = client.get("/systeme").json()
+    assert s["requetes"] >= 1
+    assert s["etat"] in ("OK", "LENT", "ALERTE")
+    assert s["temps_moyen_ms"] is not None
+    assert s["dernieres_requetes"][0]["chemin"]
+
+
+def test_derive_et_journal():
+    dv = client.get("/derive").json()
+    assert len(dv["variables"]) == 4 and "conclusion" in dv
+    jd = client.get("/decisions").json()["decisions"]
+    assert jd and jd[0]["decision"] in ("ACCEPTE", "REFUSE")
