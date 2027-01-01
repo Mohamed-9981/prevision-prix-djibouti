@@ -1,5 +1,7 @@
 # Registre des risques (cadre NIST AI RMF : gouverner, cartographier, mesurer, gérer)
 
+Rédigé par : MOHAMED HOUMED ADLAO (gouvernance)
+
 Probabilité P et impact I notés de 1 (faible) à 3 (fort). Score = P x I. On traite d'abord les scores les plus élevés.
 
 | Risque | P | I | P x I | Mesure de maîtrise | Responsable | État |

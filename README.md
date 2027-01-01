@@ -131,6 +131,8 @@ on obtient 6 alertes au lieu de 3 : d'où les versions figées.
 
 ## Surveillance et gouvernance
 
+Gouvernance (règles, risques, fiches et politique d'alerte) réalisée par **MOHAMED HOUMED ADLAO**.
+
 - **Dérive des données** (KS et PSI, référence 2008-2022, fenêtres de 12 mois) : `modeles/rapport_derive.json`, route `/derive`.
 - **Santé du service** (requêtes, latence p95, erreurs 5xx) : route `/systeme` ; vérification du site toutes les 30 minutes (`.github/workflows/surveillance.yml`).
 - **Règle de promotion** : un nouveau modèle remplace l'ancien seulement si le contrat de données est accepté, si le RMSE du Random Forest est inférieur à celui du naïf, si l'AUC est d'au moins 0,65 et s'il n'y a pas plus de 2 % d'erreur en plus. Chaque décision est notée dans `modeles/journal_decisions.jsonl` (route `/decisions`).

@@ -1,5 +1,7 @@
 # Fiche du modèle (model card)
 
+Rédigé par : MOHAMED HOUMED ADLAO (gouvernance)
+
 ## Identité
 - Modèle : Random Forest de régression (prévision) + Random Forest de classification (alerte de hausse).
 - Réglages : 300 arbres, min_samples_leaf = 20, graine 0 ; alerte avec class_weight = "balanced".

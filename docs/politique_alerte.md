@@ -1,5 +1,7 @@
 # Politique de réponse à une alerte
 
+Rédigé par : MOHAMED HOUMED ADLAO (gouvernance)
+
 ## Ce qui est surveillé
 | Niveau | Mesure | Seuil | Où |
 |---|---|---|---|

@@ -1,5 +1,7 @@
 # Fiche des données (data sheet)
 
+Rédigé par : MOHAMED HOUMED ADLAO (gouvernance)
+
 ## Provenance
 - Banque mondiale, Real-Time Food Prices (RTFP), Djibouti, fichier DJI_RTFP_mkt_2008_2026-12-14.csv (version du 14/12/2026).
 - Conditions d'utilisation acceptées sur le site de la Banque mondiale. Empreinte SHA-256 : 19fc6085f48b071f…
